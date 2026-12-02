@@ -21,6 +21,7 @@ have results from an earlier version. The sections after it list all changes by 
 
 Same code as 1.3.0. The documents explain why the refractive-index sweep with a shared Krylov
 basis is fast.
+The release is archived on Zenodo (DOI 10.5281/zenodo.24734750, published 2026-12-02).
 
 - README: the purpose names the sweep for aggregates of small monomers, and the section on
   `sweep_refractive_index` has a paragraph "Why it is fast". For small monomers the inverse Mie
