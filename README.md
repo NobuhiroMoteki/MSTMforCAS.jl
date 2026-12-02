@@ -6,7 +6,7 @@ Julia implementation of the Multi-Sphere T-Matrix (MSTM) method, specialized for
 
 ## Purpose
 
-Compute numerically exact light scattering solutions for particles consisting of multiple homogeneous spheres (possibly of different sizes) at high speed. This package re-implements, from scratch in Julia, the subset of [Mackowski's MSTM v4.0](https://github.com/dmckwski/MSTM) (Fortran/MPI) functionality required for Complex Amplitude Sensing (CAS). In practice, the code is well suited for parameter sweeps over wavelength, medium refractive index, particle refractive index, and particle morphology (e.g., fractal dimension of aggregates).
+Compute numerically exact light scattering solutions for particles consisting of multiple homogeneous spheres (possibly of different sizes) at high speed. This package re-implements, from scratch in Julia, the subset of [Mackowski's MSTM v4.0](https://github.com/dmckwski/MSTM) (Fortran/MPI) functionality required for Complex Amplitude Sensing (CAS). In practice, the code is well suited for parameter sweeps over wavelength, medium refractive index, particle refractive index, and particle morphology (e.g., fractal dimension of aggregates). For aggregates of small monomers, such as soot, a sweep over the particle refractive index is much faster with a shifted Krylov method that shares one basis among all refractive indices (since v1.2.0, see [below](#many-refractive-indices-of-one-aggregate-shared-krylov-basis)).
 
 Reference implementation: [MSTM-v4.0_for_CAS](https://github.com/NobuhiroMoteki/MSTM-v4.0_for_CAS) (Fortran/MPI).
 
@@ -251,6 +251,18 @@ operator is applied a fixed number of times per aggregate, not once per iteratio
 refractive index. For about 200 refractive indices of aggregates with 1500 to 2800 monomers
 this was 92 to 146 times faster than one CBICG solve per refractive index on one thread
 (see [Performance](#performance)).
+
+**Why it is fast.** For small monomers the inverse Mie coefficients 1/aₙ and 1/bₙ are close to
+affine functions of σ(m) = 1/(m² − 1). With this fit, made per sphere, the interaction equation
+becomes a shifted system (B + σ(m) I) x = −c. The refractive index then enters only as a scalar
+shift of one matrix, so one Krylov basis serves every refractive index (shifted Krylov method, as
+in Argentin et al. 2026 for the discrete dipole approximation). The remainder of the fit is
+corrected by a few separable terms, and the true residual of every refractive index is checked,
+so every result meets `tol`. The fit is accurate while |m| × (monomer size parameter) is small.
+This makes the method suited to aggregates of small monomers such as soot. For larger monomers
+more refractive indices fall back to CBICG and the gain shrinks (see "Range of use" under
+[Performance](#refractive-index-sweep-with-a-shared-krylov-basis-v120)). Section 5 of the theory
+note has the derivation.
 
 ```julia
 positions_x = agg.positions .* k_medium          # dimensionless, shape (3, N)
