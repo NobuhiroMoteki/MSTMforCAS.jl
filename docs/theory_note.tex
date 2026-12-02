@@ -25,7 +25,7 @@
 
 \begin{abstract}
 This document describes the theory behind the Multi-Sphere T-Matrix (MSTM) method as implemented in MSTMforCAS.jl and the numerical methods of the package.
-It covers the VSWF expansion in the left--right circular basis, Lorenz--Mie theory for single spheres, the multi-sphere interaction equation with its translation matrices and their FFT acceleration, the truncation order for touching spheres, the iterative solvers (CBICG, GMRES, continuation in the refractive index, GPU batches), the sweep of the refractive index with a shared Krylov basis, the output quantities (scattering amplitudes and cross-section efficiencies), the cluster T-matrix for many orientations, and the validation against the Fortran reference code.
+It covers the VSWF expansion in the left--right circular basis, Lorenz--Mie theory for single spheres, the multi-sphere interaction equation with its translation matrices and their FFT acceleration, the truncation order for touching spheres, the iterative solvers (CBICG, GMRES, continuation in the refractive index, GPU batches), the sweep of the refractive index of aggregates of small monomers with a shared (shifted) Krylov basis, the output quantities (scattering amplitudes and cross-section efficiencies), the cluster T-matrix for many orientations, and the validation against the Fortran reference code.
 The implementation follows Mackowski (1991, 1994, 2014), Mackowski \& Mishchenko (1996, 2011), Xu (1996) and Mackowski \& Kolokolova (2022).
 Scattering amplitude conventions follow Bohren \& Huffman (1983, hereafter BH83).
 \end{abstract}
@@ -777,6 +777,9 @@ Only $\mathbf{T}(m)$ changes.
 The solver of Sec.~\ref{sec:cbicg} nevertheless applies $\mathbf{A}$ again for every refractive index.
 The method below applies $\mathbf{A}$ a fixed number of times per aggregate.
 It follows the use of shifted Krylov methods for refractive index sweeps in the discrete dipole approximation (Argentin, Inzhevatkin \& Yurkin 2026).
+It works because the inverse Mie coefficients of a small sphere are close to affine functions of $\sigma(m) = 1/(m^2 - 1)$.
+The refractive index then enters the interaction equation only as a scalar shift of one matrix, and one Krylov basis serves all refractive indices.
+The approximation holds while $|m|\,x$ of the monomers is small (Secs.~\ref{sec:affine-basis} and \ref{sec:shared-basis-limits}), so the method suits aggregates of small monomers such as soot.
 
 \subsection{Shifted form}
 Multiplication of Eq.~\eqref{eq:global-system} by $\mathbf{T}^{-1}$ gives
